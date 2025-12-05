@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#121a33" />
+  <link rel="manifest" href="manifest.json" />
+  <title>pH Calculator</title>
+  <style>
+    :root{--bg:#0b1020;--card:#121a33;--muted:#9bb0dd;--text:#eef2ff;--accent:#7c5cff;--warn:#ffd27a;--bad:#ff5c7a;--ok:#5cffb1;}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial;background:linear-gradient(180deg,#070a14,var(--bg));color:var(--text);}
+    .wrap{max-width:1080px;margin:24px auto;padding:0 14px;}
+    .card{background:rgba(18,26,51,.92);border:1px solid rgba(124,92,255,.18);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:16px;}
+    h1{font-size:18px;margin:0 0 8px;}
+    .sub{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 14px;}
+    label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 6px;}
+    input,select,textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(155,176,221,.25);
+      background:#0b1228;color:var(--text);padding:10px 12px;font-size:14px;outline:none;}
+    input:focus,select:focus,textarea:focus{border-color:rgba(124,92,255,.7);box-shadow:0 0 0 4px rgba(124,92,255,.18);}
+    textarea{min-height:64px;resize:vertical}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .row3{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px;}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+    button{border:0;border-radius:12px;padding:10px 14px;font-size:14px;color:white;background:var(--accent);cursor:pointer;}
+    button.secondary{background:#26325a;color:var(--text);border:1px solid rgba(155,176,221,.2);}
+    button.danger{background:#3a2a4a;border:1px solid rgba(255,92,122,.25);color:#ffd7df}
+    .out{margin-top:14px;border-top:1px solid rgba(155,176,221,.14);padding-top:14px;line-height:1.6;}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;margin-right:8px;border:1px solid rgba(155,176,221,.22);color:var(--muted);}
+    .big{font-size:22px;margin:8px 0 6px;}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;}
+    .warn{color:var(--warn)}
+    .bad{color:var(--bad)}
+    .ok{color:var(--ok)}
+    details{margin-top:10px}
+    summary{cursor:pointer;color:var(--muted)}
+    .tiny{font-size:12px;color:var(--muted)}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .chip{padding:6px 10px;border-radius:999px;border:1px solid rgba(155,176,221,.22);background:#0b1228;color:var(--text);font-size:13px}
+    .chip b{color:var(--warn)}
+    .grid2{display:grid;grid-template-columns:1fr;gap:10px;}
+    @media(min-width:720px){.grid2{grid-template-columns:1fr 1fr;}}
+    .rowbox{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;align-items:center}
+    .rowbox > *{min-width:0}
+    .tag{display:inline-block;border:1px solid rgba(155,176,221,.22);border-radius:999px;padding:3px 8px;font-size:12px;color:var(--muted);margin-right:6px}
+    .panel{margin-top:14px;padding:12px;border-radius:16px;border:1px solid rgba(155,176,221,.14);background:rgba(11,18,40,.45)}
+    .hr{height:1px;background:rgba(155,176,221,.14);margin:12px 0}
+    .log{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+    .logItem{padding:10px;border-radius:14px;border:1px solid rgba(155,176,221,.14);background:rgba(11,18,40,.55)}
+    .logTop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .logMeta{color:var(--muted);font-size:12px}
+    .logVals{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12.5px;margin-top:6px;white-space:pre-wrap}
+    .topbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .langBox{display:flex;gap:8px;align-items:center}
+    .langBox select{width:auto;min-width:160px}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card">
+
+      <div class="topbar">
+        <div>
+          <h1 data-i18n="title">pH 调整计算器（缓冲 + 一键填充 + 记录校准）</h1>
+        </div>
+        <div class="langBox">
+          <span class="tiny" data-i18n="langLabel">Language</span>
+          <select id="langSel" onchange="applyLanguage(this.value)">
+            <option value="zh-Hant">繁體中文</option>
+            <option value="zh-Hans">简体中文</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="sub" data-i18n-html="subtitle">
+        ✅ 緩衝納入計算（碳酸/磷酸/銨）　✅ 一鍵填充緩衝配方（依目標 pH2 自動分配酸/鹼比例）　✅ 記錄每次「實際用量」→ 自動給出同配方的<b>校準係數</b>（中位數），讓結果越用越準。<br>
+        <span class="warn">提醒：</span>仍是近似模型（忽略活度/溫度/CO₂逸散/其他弱酸弱鹼）。碳酸鹽系統受 CO₂ 影響大，建議把「實際用量」記錄下來做校準。
+      </p>
+
+      <div class="row">
+        <div>
+          <label data-i18n="ph1">初始 pH（pH1）</label>
+          <input id="ph1" type="number" step="0.01" value="5.60" />
+        </div>
+        <div>
+          <label data-i18n="ph2">目標 pH（pH2）</label>
+          <input id="ph2" type="number" step="0.01" value="5.80" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label data-i18n="V">溶液體積 V</label>
+          <input id="V" type="number" step="0.1" value="500" />
+        </div>
+        <div>
+          <label data-i18n="Vunit">V 單位</label>
+          <select id="Vunit">
+            <option value="mL" selected>mL</option>
+            <option value="L">L</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label data-i18n="c">滴定液濃度 c（mol/L）</label>
+          <input id="c" type="number" step="0.001" value="1.0" />
+        </div>
+        <div>
+          <label data-i18n="type">滴定液類型</label>
+          <select id="type">
+            <option value="auto" data-i18n-option="type_auto">自動判斷（pH 升→KOH；pH 降→HCl）</option>
+            <option value="base" data-i18n-option="type_base">KOH（加鹼，升 pH）</option>
+            <option value="acid" data-i18n-option="type_acid">HCl（加酸，降 pH）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:220px">
+            <label style="margin-top:0" data-i18n="presetLabel">一鍵填充緩衝配方</label>
+            <select id="preset">
+              <option value="none" data-i18n-option="preset_none">清空（不填緩衝）</option>
+              <option value="phos_k" data-i18n-option="preset_phos_k">磷酸鹽緩衝（K 系：KH2PO4 + K2HPO4，依 pH2 自動分配）</option>
+              <option value="phos_na" data-i18n-option="preset_phos_na">磷酸鹽緩衝（Na 系：NaH2PO4 + Na2HPO4，依 pH2 自動分配）</option>
+              <option value="carb_na" data-i18n-option="preset_carb_na">碳酸/碳酸氫緩衝（Na 系：NaHCO3 + Na2CO3，依 pH2 自動分配）</option>
+              <option value="ammo" data-i18n-option="preset_ammo">銨/氨 緩衝（以總 NHx 計，依 pH2 自動分配；近似）</option>
+            </select>
+          </div>
+          <div style="width:180px">
+            <label style="margin-top:0" data-i18n="presetCt">總緩衝濃度 Ct（mM）</label>
+            <input id="presetCt" type="number" step="0.1" value="10" />
+          </div>
+          <div style="width:220px">
+            <label style="margin-top:0" data-i18n="naHyd">Na2HPO4 水合物（僅 Na 系）</label>
+            <select id="na2hpo4Hyd">
+              <option value="Na2HPO4">Na2HPO4（無水）</option>
+              <option value="Na2HPO4_7H2O" selected>Na2HPO4·7H2O</option>
+              <option value="Na2HPO4_12H2O">Na2HPO4·12H2O</option>
+            </select>
+          </div>
+          <div style="min-width:140px">
+            <button class="secondary" onclick="applyPreset()" data-i18n="applyPresetBtn">套用預設</button>
+          </div>
+        </div>
+        <div class="tiny" style="margin-top:8px" data-i18n="presetHint">
+          你也可以「套用預設」後，再手動新增/修改緩衝物質行；預設只是一個方便起點。
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <span class="tag" data-i18n="adjustableTag">可調</span><span class="tiny" data-i18n="bufferHint">緩衝/弱酸弱鹼成分（可加多行；每行可用 g/L 或 mol/L，並支援自訂分子量）</span>
+      </div>
+
+      <div id="bufferRows" style="margin-top:10px;display:flex;flex-direction:column;gap:10px;"></div>
+
+      <div class="btns">
+        <button class="secondary" onclick="addRow()" data-i18n="addBufferBtn">+ 新增一種緩衝物質</button>
+        <button onclick="calc()" data-i18n="calcBtn">計算</button>
+        <button class="secondary" onclick="copyResult()" data-i18n="copyBtn">複製結果</button>
+      </div>
+
+      <div class="out" id="out">
+        <span class="pill" data-i18n="outputPill">輸出區</span>
+        <div class="big" data-i18n="outPrompt">填好參數後點「計算」</div>
+        <div class="tiny" data-i18n="outPrompt2">會同時顯示：含緩衝（理論 + 0.7/0.8/0.9） + 不含緩衝對照 + 校準後建議（若有記錄）。</div>
+      </div>
+
+      <div class="panel">
+        <div class="tag" data-i18n="calTag">校準</div>
+        <span class="tiny" data-i18n="calHint">把「這次實際加了多少」記下來，下一次同配方會更準（資料只存在本機瀏覽器 localStorage）</span>
+
+        <div class="row3" style="margin-top:10px">
+          <div>
+            <label style="margin-top:0" data-i18n="actualMl">本次實際加入體積（mL）</label>
+            <input id="actualMl" type="number" step="0.001" placeholder="0.45" />
+          </div>
+          <div>
+            <label style="margin-top:0" data-i18n="actualPh">實際達到 pH（可選）</label>
+            <input id="actualPh" type="number" step="0.01" placeholder="5.79" />
+          </div>
+          <div>
+            <label style="margin-top:0" data-i18n="note">備註（可選）</label>
+            <input id="note" type="text" placeholder="" />
+          </div>
+        </div>
+
+        <div class="btns" style="margin-top:10px">
+          <button class="secondary" onclick="saveCalibration()" data-i18n="saveBtn">保存本次記錄</button>
+          <button class="secondary" onclick="renderLog()" data-i18n="refreshBtn">刷新記錄</button>
+          <button class="danger" onclick="clearLog()" data-i18n="clearBtn">清空所有記錄</button>
+        </div>
+
+        <div id="calSummary" class="tiny" style="margin-top:8px"></div>
+        <div id="log" class="log"></div>
+      </div>
+
+      <details>
+        <summary data-i18n="modelSummaryTitle">展開：模型簡述（你不需要看懂也能用）</summary>
+        <div class="tiny" style="margin-top:8px" data-i18n="modelSummaryBody">
+          透過酸鹼平衡（pKa）把緩衝系統的「平均結合質子數 n̄」寫成 pH 的函數；再用 E(pH)= [H⁺] − [OH⁻] + Σ(Ct·n̄)。
+          兩個 pH 的差 Δ=E(pH1)−E(pH2) 近似對應需要加入的強酸/強鹼（mol/L），再乘體積並除以 c 得到加入體積。
+          校準：把「實際 ml / 預測 ml」存成倍率，對相同配方取中位數當作校準係數。
+        </div>
+      </details>
+
+    </div>
+  </div>
+
+<script>
+  // -------- i18n
+  const LANG_KEY = "ph_calc_lang_v1";
+  const I18N = {
+    "zh-Hant": {
+      title: "pH 調整計算器（緩衝 + 一鍵填充 + 記錄校準）",
+      langLabel: "語言",
+      subtitle: `✅ 緩衝納入計算（碳酸/磷酸/銨）　✅ 一鍵填充緩衝配方（依目標 pH2 自動分配酸/鹼比例）　✅ 記錄每次「實際用量」→ 自動給出同配方的<b>校準係數</b>（中位數），讓結果越用越準。<br><span class="warn">提醒：</span>仍是近似模型（忽略活度/溫度/CO₂逸散/其他弱酸弱鹼）。碳酸鹽系統受 CO₂ 影響大，建議把「實際用量」記錄下來做校準。`,
+      ph1: "初始 pH（pH1）", ph2: "目標 pH（pH2）",
+      V: "溶液體積 V", Vunit: "V 單位",
+      c: "滴定液濃度 c（mol/L）", type: "滴定液類型",
+      type_auto: "自動判斷（pH 升→KOH；pH 降→HCl）",
+      type_base: "KOH（加鹼，升 pH）",
+      type_acid: "HCl（加酸，降 pH）",
+      presetLabel: "一鍵填充緩衝配方",
+      preset_none: "清空（不填緩衝）",
+      preset_phos_k: "磷酸鹽緩衝（K 系：KH2PO4 + K2HPO4，依 pH2 自動分配）",
+      preset_phos_na: "磷酸鹽緩衝（Na 系：NaH2PO4 + Na2HPO4，依 pH2 自動分配）",
+      preset_carb_na: "碳酸/碳酸氫緩衝（Na 系：NaHCO3 + Na2CO3，依 pH2 自動分配）",
+      preset_ammo: "銨/氨 緩衝（以總 NHx 計，依 pH2 自動分配；近似）",
+      presetCt: "總緩衝濃度 Ct（mM）",
+      naHyd: "Na2HPO4 水合物（僅 Na 系）",
+      applyPresetBtn: "套用預設",
+      presetHint: "你也可以「套用預設」後，再手動新增/修改緩衝物質行；預設只是一個方便起點。",
+      adjustableTag: "可調",
+      bufferHint: "緩衝/弱酸弱鹼成分（可加多行；每行可用 g/L 或 mol/L，並支援自訂分子量）",
+      addBufferBtn: "+ 新增一種緩衝物質",
+      calcBtn: "計算",
+      copyBtn: "複製結果",
+      outputPill: "輸出區",
+      outPrompt: "填好參數後點「計算」",
+      outPrompt2: "會同時顯示：含緩衝（理論 + 0.7/0.8/0.9） + 不含緩衝對照 + 校準後建議（若有記錄）。",
+      calTag: "校準",
+      calHint: "把「這次實際加了多少」記下來，下一次同配方會更準（資料只存在本機瀏覽器 localStorage）",
+      actualMl: "本次實際加入體積（mL）",
+      actualPh: "實際達到 pH（可選）",
+      note: "備註（可選）",
+      saveBtn: "保存本次記錄",
+      refreshBtn: "刷新記錄",
+      clearBtn: "清空所有記錄",
+      modelSummaryTitle: "展開：模型簡述（你不需要看懂也能用）",
+      modelSummaryBody: "透過酸鹼平衡（pKa）把緩衝系統的「平均結合質子數 n̄」寫成 pH 的函數；再用 E(pH)= [H⁺] − [OH⁻] + Σ(Ct·n̄)。兩個 pH 的差 Δ=E(pH1)−E(pH2) 近似對應需要加入的強酸/強鹼（mol/L），再乘體積並除以 c 得到加入體積。校準：把「實際 ml / 預測 ml」存成倍率，對相同配方取中位數當作校準係數。",
+      // dynamic
+      err_invalid: "請輸入有效數值（V>0，c>0）",
+      err_row: "緩衝物質「{name}」的加入量/分子量不合法。",
+      alert_need_calc: "請先按一次「計算」，再保存校準記錄。",
+      alert_need_actual: "請輸入有效的「本次實際加入體積（mL）」",
+      alert_saved: "已保存 ✅（下次同配方會自動提供校準後建議）",
+      confirm_clear: "確定要清空所有校準記錄嗎？（不可復原）",
+      copied: "已複製到剪貼簿 ✅",
+      copy_need_calc: "請先計算一次再複製～",
+      need_Ct: "請輸入有效的總濃度 Ct（mM）",
+      need_pH2: "請先輸入目標 pH2（用於自動分配比例）",
+      // row labels
+      row_compound: "緩衝物質",
+      row_system: "系統：",
+      row_amount: "加入量",
+      row_unit: "單位",
+      row_mw_override: "自訂分子量（可空）",
+      row_mw_default: "預設 MW：",
+      row_remove: "移除"
+    },
+
+    "zh-Hans": {
+      title: "pH 调整计算器（缓冲 + 一键填充 + 记录校准）",
+      langLabel: "语言",
+      subtitle: `✅ 纳入缓冲计算（碳酸/磷酸/铵）　✅ 一键填充缓冲配方（按目标 pH2 自动分配酸/碱比例）　✅ 记录每次「实际用量」→ 自动给出同配方的<b>校准系数</b>（中位数），让结果越用越准。<br><span class="warn">提示：</span>仍是近似模型（忽略活度/温度/CO₂逸散/其他弱酸弱碱）。碳酸盐体系受 CO₂ 影响大，建议把「实际用量」记录下来做校准。`,
+      ph1: "初始 pH（pH1）", ph2: "目标 pH（pH2）",
+      V: "溶液体积 V", Vunit: "V 单位",
+      c: "滴定液浓度 c（mol/L）", type: "滴定液类型",
+      type_auto: "自动判断（pH 升→KOH；pH 降→HCl）",
+      type_base: "KOH（加碱，升 pH）",
+      type_acid: "HCl（加酸，降 pH）",
+      presetLabel: "一键填充缓冲配方",
+      preset_none: "清空（不填缓冲）",
+      preset_phos_k: "磷酸盐缓冲（K 系：KH2PO4 + K2HPO4，按 pH2 自动分配）",
+      preset_phos_na: "磷酸盐缓冲（Na 系：NaH2PO4 + Na2HPO4，按 pH2 自动分配）",
+      preset_carb_na: "碳酸/碳酸氢缓冲（Na 系：NaHCO3 + Na2CO3，按 pH2 自动分配）",
+      preset_ammo: "铵/氨 缓冲（按总 NHx 计，按 pH2 自动分配；近似）",
+      presetCt: "总缓冲浓度 Ct（mM）",
+      naHyd: "Na2HPO4 水合物（仅 Na 系）",
+      applyPresetBtn: "套用预设",
+      presetHint: "你也可以先套用预设，再手动新增/修改缓冲物质行；预设只是方便起点。",
+      adjustableTag: "可调",
+      bufferHint: "缓冲/弱酸弱碱成分（可加多行；每行可用 g/L 或 mol/L，并支持自定义分子量）",
+      addBufferBtn: "+ 新增一种缓冲物质",
+      calcBtn: "计算",
+      copyBtn: "复制结果",
+      outputPill: "输出区",
+      outPrompt: "填好参数后点「计算」",
+      outPrompt2: "会同时显示：含缓冲（理论 + 0.7/0.8/0.9）+ 不含缓冲对照 + 校准后建议（若有记录）。",
+      calTag: "校准",
+      calHint: "把“这次实际加了多少”记下来，下次同配方会更准（数据只保存在本机浏览器 localStorage）",
+      actualMl: "本次实际加入体积（mL）",
+      actualPh: "实际达到 pH（可选）",
+      note: "备注（可选）",
+      saveBtn: "保存本次记录",
+      refreshBtn: "刷新记录",
+      clearBtn: "清空所有记录",
+      modelSummaryTitle: "展开：模型简述（不看懂也能用）",
+      modelSummaryBody: "通过酸碱平衡（pKa）把缓冲体系的“平均结合质子数 n̄”写成 pH 的函数；再用 E(pH)= [H⁺] − [OH⁻] + Σ(Ct·n̄)。两 pH 的差 Δ=E(pH1)−E(pH2) 近似对应需要加入的强酸/强碱（mol/L），乘体积并除以 c 得到加入体积。校准：把“实际 ml / 预测 ml”存成倍率，对相同配方取中位数作为校准系数。",
+      err_invalid: "请输入有效数值（V>0，c>0）",
+      err_row: "缓冲物质「{name}」的加入量/分子量不合法。",
+      alert_need_calc: "请先按一次「计算」，再保存校准记录。",
+      alert_need_actual: "请输入有效的“本次实际加入体积（mL）”",
+      alert_saved: "已保存 ✅（下次同配方会自动提供校准后建议）",
+      confirm_clear: "确定要清空所有校准记录吗？（不可恢复）",
+      copied: "已复制到剪贴板 ✅",
+      copy_need_calc: "请先计算一次再复制～",
+      need_Ct: "请输入有效的总浓度 Ct（mM）",
+      need_pH2: "请先输入目标 pH2（用于自动分配比例）",
+      row_compound: "缓冲物质",
+      row_system: "体系：",
+      row_amount: "加入量",
+      row_unit: "单位",
+      row_mw_override: "自定义分子量（可空）",
+      row_mw_default: "默认 MW：",
+      row_remove: "移除"
+    },
+
+    "en": {
+      title: "pH Adjustment Calculator (buffer + presets + calibration log)",
+      langLabel: "Language",
+      subtitle: `✅ Includes buffer systems (carbonate/phosphate/ammonium)　✅ One-click presets (auto acid/base split by target pH2)　✅ Log your <b>actual</b> added volume → auto median <b>calibration factor</b> for the same recipe, so it gets more accurate over time.<br><span class="warn">Note:</span> Still an approximation (activity/temperature/CO₂ exchange/other weak acids-bases ignored). Carbonate systems are CO₂-sensitive; logging actual volumes helps a lot.`,
+      ph1: "Initial pH (pH1)", ph2: "Target pH (pH2)",
+      V: "Solution volume V", Vunit: "V unit",
+      c: "Titrant concentration c (mol/L)", type: "Titrant type",
+      type_auto: "Auto (pH up → KOH, pH down → HCl)",
+      type_base: "KOH (base, raise pH)",
+      type_acid: "HCl (acid, lower pH)",
+      presetLabel: "Preset buffer recipe",
+      preset_none: "Clear (no buffer)",
+      preset_phos_k: "Phosphate buffer (K salts: KH2PO4 + K2HPO4, split by pH2)",
+      preset_phos_na: "Phosphate buffer (Na salts: NaH2PO4 + Na2HPO4, split by pH2)",
+      preset_carb_na: "Carbonate/bicarbonate (Na: NaHCO3 + Na2CO3, split by pH2)",
+      preset_ammo: "Ammonium/ammonia (total NHx, split by pH2; approx.)",
+      presetCt: "Total buffer concentration Ct (mM)",
+      naHyd: "Na2HPO4 hydrate (Na presets only)",
+      applyPresetBtn: "Apply preset",
+      presetHint: "After applying a preset, you can still add/edit buffer rows. Presets are just convenient starting points.",
+      adjustableTag: "Editable",
+      bufferHint: "Buffer / weak acid-base components (multiple rows; each row supports g/L or mol/L and MW override).",
+      addBufferBtn: "+ Add buffer component",
+      calcBtn: "Calculate",
+      copyBtn: "Copy result",
+      outputPill: "Output",
+      outPrompt: "Fill inputs and click “Calculate”",
+      outPrompt2: "Shows: buffered (theory + 0.7/0.8/0.9) + water-only reference + calibrated suggestion (if available).",
+      calTag: "Calibration",
+      calHint: "Record your “actual added mL”; next time the same recipe will be closer (stored locally in your browser).",
+      actualMl: "Actual added volume (mL)",
+      actualPh: "Final pH reached (optional)",
+      note: "Notes (optional)",
+      saveBtn: "Save this record",
+      refreshBtn: "Refresh log",
+      clearBtn: "Clear all records",
+      modelSummaryTitle: "Details: model (optional)",
+      modelSummaryBody: "We use pKa-based speciation to compute the average bound-proton number n̄ for each buffer system, then E(pH)= [H+] − [OH−] + Σ(Ct·n̄). The difference Δ=E(pH1)−E(pH2) approximates the required strong base/acid (mol/L). Calibration stores (actual mL / predicted mL); for the same recipe we use the median as factor k.",
+      err_invalid: "Please enter valid numbers (V>0, c>0).",
+      err_row: "Invalid amount/MW for buffer component: {name}.",
+      alert_need_calc: "Please click “Calculate” first, then save a calibration record.",
+      alert_need_actual: "Please enter a valid “actual added volume (mL)”.",
+      alert_saved: "Saved ✅ (next time this recipe will show calibrated suggestions)",
+      confirm_clear: "Clear all calibration records? (cannot be undone)",
+      copied: "Copied ✅",
+      copy_need_calc: "Calculate once before copying.",
+      need_Ct: "Please enter a valid total Ct (mM).",
+      need_pH2: "Please enter target pH2 (used to split acid/base).",
+      row_compound: "Buffer component",
+      row_system: "System:",
+      row_amount: "Amount",
+      row_unit: "Unit",
+      row_mw_override: "MW override (optional)",
+      row_mw_default: "Default MW:",
+      row_remove: "Remove"
+    }
+  };
+
+  function detectLang(){
+    const saved = localStorage.getItem(LANG_KEY);
+    if(saved && I18N[saved]) return saved;
+    const nav = (navigator.language || "").toLowerCase();
+    if(nav.startsWith("zh")){ if(nav.includes("tw")||nav.includes("hk")||nav.includes("hant")) return "zh-Hant"; return "zh-Hans"; }
+    return "en";
+  }
+
+  let LANG = detectLang();
+
+  function t(key, vars){
+    let s = (I18N[LANG] && I18N[LANG][key]) || I18N["en"][key] || key;
+    if(vars){
+      for(const k in vars){ s = s.replaceAll("{"+k+"}", String(vars[k])); }
+    }
+    return s;
+  }
+
+  function renderStaticTexts(){
+    document.documentElement.lang = LANG;
+    document.getElementById("langSel").value = LANG;
+
+    document.querySelectorAll("[data-i18n]").forEach(el=>{
+      const key = el.getAttribute("data-i18n");
+      el.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(el=>{
+      const key = el.getAttribute("data-i18n-html");
+      el.innerHTML = t(key);
+    });
+    document.querySelectorAll("option[data-i18n-option]").forEach(opt=>{
+      const key = opt.getAttribute("data-i18n-option");
+      opt.textContent = t(key);
+    });
+
+    // placeholders
+    document.getElementById("actualMl").placeholder = LANG==="en" ? "e.g. 0.45" : "0.45";
+    document.getElementById("actualPh").placeholder = LANG==="en" ? "e.g. 5.79" : "5.79";
+    document.getElementById("note").placeholder = LANG==="en" ? "e.g. warm room / slow mixing" : "";
+
+    refreshBufferRowTexts();
+  }
+
+  function applyLanguage(newLang){
+    if(!I18N[newLang]) return;
+    LANG = newLang;
+    localStorage.setItem(LANG_KEY, LANG);
+    renderStaticTexts();
+    renderLog();
+    if(lastCalc) calc(); // re-render output in current lang
+  }
+
+  // -------- constants (approx 25°C)
+  const KW = 1e-14;
+
+  const SYSTEMS = {
+    carbonate: { name: "Carbonate / Bicarbonate (H2CO3/HCO3−/CO3²−)", zh:"碳酸/碳酸氫（H2CO3/HCO3-/CO3^2-）", systemKey:"carbonate", type: "diprotic", pKa: [6.35, 10.33] },
+    phosphate:  { name: "Phosphate (H3PO4/H2PO4−/HPO4²−/PO4³−)", zh:"磷酸（H3PO4/H2PO4-/HPO4^2-/PO4^3-）", systemKey:"phosphate", type: "triprotic", pKa: [2.15, 7.20, 12.35] },
+    ammonium:  { name: "Ammonium / Ammonia (NH4+/NH3)", zh:"銨/氨（NH4+/NH3）", systemKey:"ammonium", type: "monoprotic", pKa: [9.25] }
+  };
+
+  // compound list: keep chemistry-centric names (already readable across languages)
+  const COMPOUNDS = [
+    // Carbonate
+    { id:"Na2CO3", name:"Na2CO3 (sodium carbonate, anhydrous)", system:"carbonate", mw:105.99 },
+    { id:"Na2CO3_10H2O", name:"Na2CO3·10H2O (sodium carbonate decahydrate)", system:"carbonate", mw:286.14 },
+    { id:"K2CO3", name:"K2CO3 (potassium carbonate, anhydrous)", system:"carbonate", mw:138.21 },
+    { id:"NaHCO3", name:"NaHCO3 (sodium bicarbonate)", system:"carbonate", mw:84.01 },
+    { id:"KHCO3", name:"KHCO3 (potassium bicarbonate)", system:"carbonate", mw:100.12 },
+
+    // Phosphate
+    { id:"KH2PO4", name:"KH2PO4 (potassium dihydrogen phosphate)", system:"phosphate", mw:136.09 },
+    { id:"K2HPO4", name:"K2HPO4 (dipotassium phosphate, anhydrous)", system:"phosphate", mw:174.18 },
+    { id:"NaH2PO4", name:"NaH2PO4 (sodium dihydrogen phosphate, anhydrous)", system:"phosphate", mw:119.98 },
+    { id:"NaH2PO4_H2O", name:"NaH2PO4·H2O (monohydrate)", system:"phosphate", mw:137.99 },
+    { id:"NaH2PO4_2H2O", name:"NaH2PO4·2H2O (dihydrate)", system:"phosphate", mw:156.01 },
+    { id:"Na2HPO4", name:"Na2HPO4 (disodium phosphate, anhydrous)", system:"phosphate", mw:141.96 },
+    { id:"Na2HPO4_7H2O", name:"Na2HPO4·7H2O (heptahydrate)", system:"phosphate", mw:268.07 },
+    { id:"Na2HPO4_12H2O", name:"Na2HPO4·12H2O (dodecahydrate)", system:"phosphate", mw:358.14 },
+    { id:"Na3PO4", name:"Na3PO4 (trisodium phosphate, anhydrous)", system:"phosphate", mw:163.94 },
+    { id:"K3PO4", name:"K3PO4 (tripotassium phosphate, anhydrous)", system:"phosphate", mw:212.27 },
+
+    // Ammonium
+    { id:"NH3", name:"NH3 (ammonia, as NH3 equivalent)", system:"ammonium", mw:17.03 },
+    { id:"NH4H2PO4", name:"NH4H2PO4 (monoammonium phosphate)", system:"phosphate", mw:115.03 },
+    { id:"(NH4)2HPO4", name:"(NH4)2HPO4 (diammonium phosphate)", system:"phosphate", mw:132.06 }
+  ];
+
+  // -------- helpers
+  function toL(val, unit){ return unit==="L" ? val : (unit==="mL" ? val/1000 : val); }
+  function fmtSmart(x){
+    if(!isFinite(x)) return "NaN";
+    const ax = Math.abs(x);
+    if(ax >= 100) return x.toFixed(1);
+    if(ax >= 10) return x.toFixed(2);
+    if(ax >= 1) return x.toFixed(3);
+    return x.toFixed(4);
+  }
+  function H(ph){ return Math.pow(10, -ph); }
+  function OH_from_H(Hc){ return KW / Hc; }
+  function Ka_from_pKa(pKa){ return Math.pow(10, -pKa); }
+  function toBothUnits_L(xL){ return { mL: xL*1000, uL: xL*1e6 }; }
+
+  function makeSuggestionChips(xL){
+    const ks = [0.7, 0.8, 0.9];
+    return `<div class="chips">` + ks.map(k=>{
+      const v = toBothUnits_L(xL*k);
+      return `<span class="chip">${k.toFixed(1)}×：<b>${fmtSmart(v.mL)} mL</b>（${fmtSmart(v.uL)} µL）</span>`;
+    }).join("") + `</div>`;
+  }
+
+  // average bound protons per mole of total buffer
+  function nbar(pH, systemKey){
+    const sys = SYSTEMS[systemKey];
+    const Hc = H(pH);
+    if(sys.type==="monoprotic"){
+      const Ka = Ka_from_pKa(sys.pKa[0]);
+      return Hc / (Hc + Ka);
+    }
+    if(sys.type==="diprotic"){
+      const Ka1 = Ka_from_pKa(sys.pKa[0]);
+      const Ka2 = Ka_from_pKa(sys.pKa[1]);
+      const D = Hc*Hc + Ka1*Hc + Ka1*Ka2;
+      const a0 = (Hc*Hc)/D;
+      const a1 = (Ka1*Hc)/D;
+      return 2*a0 + 1*a1;
+    }
+    if(sys.type==="triprotic"){
+      const Ka1 = Ka_from_pKa(sys.pKa[0]);
+      const Ka2 = Ka_from_pKa(sys.pKa[1]);
+      const Ka3 = Ka_from_pKa(sys.pKa[2]);
+      const D = (Hc**3) + Ka1*(Hc**2) + Ka1*Ka2*Hc + Ka1*Ka2*Ka3;
+      const a0 = (Hc**3)/D;
+      const a1 = (Ka1*(Hc**2))/D;
+      const a2 = (Ka1*Ka2*Hc)/D;
+      return 3*a0 + 2*a1 + 1*a2;
+    }
+    return 0;
+  }
+
+  function bufferRowsData(){
+    const rows = Array.from(document.querySelectorAll(".bufRow"));
+    return rows.map(r=>{
+      const cid = r.querySelector(".compound").value;
+      const unit = r.querySelector(".amtUnit").value;
+      const amt = parseFloat(r.querySelector(".amount").value);
+      const mwOverride = parseFloat(r.querySelector(".mwOverride").value);
+      const compound = COMPOUNDS.find(x=>x.id===cid);
+      let mw = compound ? compound.mw : NaN;
+      if(isFinite(mwOverride) && mwOverride>0) mw = mwOverride;
+      return { cid, unit, amt, mw, system: compound ? compound.system : null, name: compound ? compound.name : "Unknown" };
+    });
+  }
+
+  function Ct_from_row(row){
+    if(!isFinite(row.amt) || row.amt<0) return NaN;
+    if(row.unit==="mol/L") return row.amt;
+    if(!isFinite(row.mw) || row.mw<=0) return NaN;
+    return row.amt / row.mw;
+  }
+
+  function E_of_pH(pH, bufRows){
+    const Hc = H(pH);
+    const OHc = OH_from_H(Hc);
+    let E = Hc - OHc;
+    for(const row of bufRows){
+      if(!row.system) continue;
+      const Ct = Ct_from_row(row);
+      if(!isFinite(Ct) || Ct===0) continue;
+      E += Ct * nbar(pH, row.system);
+    }
+    return E;
+  }
+
+  // ---------- buffer rows UI
+  function addRow(prefId){
+    const wrap = document.getElementById("bufferRows");
+    const div = document.createElement("div");
+    div.className = "bufRow";
+    const options = COMPOUNDS.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+    div.innerHTML = `
+      <div class="rowbox">
+        <div>
+          <label class="lbl_compound" style="margin:0 0 6px">${t("row_compound")}</label>
+          <select class="compound">${options}</select>
+          <div class="tiny" style="margin-top:6px;color:#9bb0dd"><span class="lbl_system">${t("row_system")}</span> <span class="sysName"></span></div>
+        </div>
+        <div>
+          <label class="lbl_amount" style="margin:0 0 6px">${t("row_amount")}</label>
+          <input class="amount" type="number" step="0.001" value="0" />
+        </div>
+        <div>
+          <label class="lbl_unit" style="margin:0 0 6px">${t("row_unit")}</label>
+          <select class="amtUnit">
+            <option value="g/L" selected>g/L</option>
+            <option value="mol/L">mol/L</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl_mw_override" style="margin:0 0 6px">${t("row_mw_override")}</label>
+          <input class="mwOverride" type="number" step="0.01" placeholder="268.07" />
+          <div class="tiny" style="margin-top:6px"><span class="lbl_mw_default">${t("row_mw_default")}</span> <span class="mwShow"></span> g/mol</div>
+        </div>
+        <div style="padding-top:24px">
+          <button class="danger btn_remove" onclick="removeRow(this)">${t("row_remove")}</button>
+        </div>
+      </div>
+    `;
+    wrap.appendChild(div);
+
+    const sel = div.querySelector(".compound");
+    if(prefId) sel.value = prefId;
+
+    function refreshMeta(){
+      const compound = COMPOUNDS.find(x=>x.id===sel.value);
+      const sys = compound ? SYSTEMS[compound.system] : null;
+      div.querySelector(".mwShow").textContent = compound ? compound.mw : "-";
+      div.querySelector(".sysName").textContent = sys ? (LANG==="en" ? sys.name : sys.zh) : "-";
+    }
+    sel.addEventListener("change", refreshMeta);
+    refreshMeta();
+  }
+
+  function refreshBufferRowTexts(){
+    document.querySelectorAll(".bufRow").forEach(div=>{
+      const lbls = {
+        ".lbl_compound":"row_compound",
+        ".lbl_system":"row_system",
+        ".lbl_amount":"row_amount",
+        ".lbl_unit":"row_unit",
+        ".lbl_mw_override":"row_mw_override",
+        ".lbl_mw_default":"row_mw_default"
+      };
+      for(const sel in lbls){
+        const el = div.querySelector(sel);
+        if(el) el.textContent = t(lbls[sel]);
+      }
+      const btn = div.querySelector(".btn_remove");
+      if(btn) btn.textContent = t("row_remove");
+
+      // refresh system name language
+      const compoundId = div.querySelector(".compound")?.value;
+      const compound = COMPOUNDS.find(x=>x.id===compoundId);
+      const sys = compound ? SYSTEMS[compound.system] : null;
+      if(sys){
+        const sysNameEl = div.querySelector(".sysName");
+        if(sysNameEl) sysNameEl.textContent = (LANG==="en" ? sys.name : sys.zh);
+      }
+    });
+  }
+
+  function removeRow(btn){
+    const row = btn.closest(".bufRow");
+    if(row) row.remove();
+  }
+  function clearRows(){ document.getElementById("bufferRows").innerHTML = ""; }
+
+  // ---------- presets
+  function HH_ratio(pH, pKa){ return Math.pow(10, pH - pKa); }
+  function setRowAmountById(cid, amount_gL){
+    const rows = Array.from(document.querySelectorAll(".bufRow"));
+    const r = rows[rows.length-1];
+    if(!r) return;
+    r.querySelector(".compound").value = cid;
+    r.querySelector(".compound").dispatchEvent(new Event("change"));
+    r.querySelector(".amount").value = (isFinite(amount_gL) ? amount_gL : 0);
+    r.querySelector(".amtUnit").value = "g/L";
+  }
+
+  function applyPreset(){
+    const preset = document.getElementById("preset").value;
+    const Ct_mM = parseFloat(document.getElementById("presetCt").value);
+    const pH2 = parseFloat(document.getElementById("ph2").value);
+    const na2Hyd = document.getElementById("na2hpo4Hyd").value;
+
+    if(!isFinite(Ct_mM) || Ct_mM<=0){ alert(t("need_Ct")); return; }
+    if(!isFinite(pH2)){ alert(t("need_pH2")); return; }
+
+    const Ct = Ct_mM / 1000; // mol/L
+    clearRows();
+
+    if(preset==="none"){ renderCalSummary(); return; }
+
+    if(preset==="phos_k"){
+      const r = HH_ratio(pH2, 7.20);
+      const acid = Ct / (1 + r);
+      const base = Ct - acid;
+      const mw_acid = COMPOUNDS.find(x=>x.id==="KH2PO4").mw;
+      const mw_base = COMPOUNDS.find(x=>x.id==="K2HPO4").mw;
+      addRow("KH2PO4"); setRowAmountById("KH2PO4", acid*mw_acid);
+      addRow("K2HPO4"); setRowAmountById("K2HPO4", base*mw_base);
+    }
+
+    if(preset==="phos_na"){
+      const r = HH_ratio(pH2, 7.20);
+      const acid = Ct / (1 + r);
+      const base = Ct - acid;
+      const acidId = "NaH2PO4";
+      const baseId = na2Hyd;
+      const mw_acid = COMPOUNDS.find(x=>x.id===acidId).mw;
+      const mw_base = COMPOUNDS.find(x=>x.id===baseId).mw;
+      addRow(acidId); setRowAmountById(acidId, acid*mw_acid);
+      addRow(baseId); setRowAmountById(baseId, base*mw_base);
+    }
+
+    if(preset==="carb_na"){
+      let acid, base;
+      if(pH2 < 8.5){ acid = Ct; base = 0; }
+      else{
+        const r = HH_ratio(pH2, 10.33);
+        acid = Ct / (1 + r);
+        base = Ct - acid;
+      }
+      const mw_hco3 = COMPOUNDS.find(x=>x.id==="NaHCO3").mw;
+      const mw_co3  = COMPOUNDS.find(x=>x.id==="Na2CO3").mw;
+      addRow("NaHCO3"); setRowAmountById("NaHCO3", acid*mw_hco3);
+      addRow("Na2CO3"); setRowAmountById("Na2CO3", base*mw_co3);
+    }
+
+    if(preset==="ammo"){
+      addRow("NH3");
+      const mw = COMPOUNDS.find(x=>x.id==="NH3").mw;
+      setRowAmountById("NH3", Ct*mw);
+    }
+
+    renderCalSummary();
+  }
+
+  // ---------- calculation + calibration
+  let lastCalc = null;
+
+  function calc(){
+    const ph1 = parseFloat(document.getElementById("ph1").value);
+    const ph2 = parseFloat(document.getElementById("ph2").value);
+    const V = parseFloat(document.getElementById("V").value);
+    const Vunit = document.getElementById("Vunit").value;
+    const c = parseFloat(document.getElementById("c").value);
+    const type = document.getElementById("type").value;
+    const out = document.getElementById("out");
+
+    if(!(isFinite(ph1)&&isFinite(ph2)&&isFinite(V)&&isFinite(c)) || V<=0 || c<=0){
+      out.innerHTML = `<span class="pill">${t("outputPill")}</span><div class="big bad">${t("err_invalid")}</div>`;
+      lastCalc = null;
+      return;
+    }
+
+    const V_L = toL(V, Vunit);
+    const buf = bufferRowsData();
+
+    for(const r of buf){
+      const Ct = Ct_from_row(r);
+      if(!isFinite(r.amt) || r.amt===0) continue;
+      if(!isFinite(Ct) || Ct<0){
+        out.innerHTML = `<span class="pill">${t("outputPill")}</span><div class="big bad">${t("err_row",{name:r.name})}</div>`;
+        lastCalc = null;
+        return;
+      }
+    }
+
+    const E1w = E_of_pH(ph1, []);
+    const E2w = E_of_pH(ph2, []);
+    const delta_w = E1w - E2w;
+
+    const E1b = E_of_pH(ph1, buf);
+    const E2b = E_of_pH(ph2, buf);
+    const delta_b = E1b - E2b;
+
+    const mol_w = Math.abs(delta_w) * V_L;
+    const mol_b = Math.abs(delta_b) * V_L;
+
+    let need = (delta_b>0) ? "base" : (delta_b<0 ? "acid" : "none");
+    let titrantAuto = (need==="base") ? "KOH" : (need==="acid" ? "HCl" : (LANG==="en"?"None":"無需"));
+    let direction = (delta_b>0) ? (LANG==="en"?"Raise pH (need base)":"升 pH（需加鹼）")
+                  : (delta_b<0 ? (LANG==="en"?"Lower pH (need acid)":"降 pH（需加酸）")
+                  : (LANG==="en"?"No adjustment":"無需調整"));
+
+    let warn = "";
+    if(type!=="auto"){
+      if(type==="base" && need==="acid") warn = `<div class="tiny bad">${LANG==="en"?"Model suggests acid, but you selected base.":"注意：模型推斷需要加酸，但你選了 KOH（加鹼）。"}</div>`;
+      if(type==="acid" && need==="base") warn = `<div class="tiny bad">${LANG==="en"?"Model suggests base, but you selected acid.":"注意：模型推斷需要加鹼，但你選了 HCl（加酸）。"}</div>`;
+    }
+
+    let titrant = titrantAuto;
+    if(type==="base") titrant = "KOH";
+    if(type==="acid") titrant = "HCl";
+
+    const vL_w = (c>0) ? (mol_w / c) : NaN;
+    const vL_b = (c>0) ? (mol_b / c) : NaN;
+
+    const vw = toBothUnits_L(vL_w);
+    const vb = toBothUnits_L(vL_b);
+    const vb08 = toBothUnits_L(vL_b*0.8);
+
+    const key = recipeKey({ph1, ph2, c, titrant, buf});
+    const k = calibratedFactor(key);
+    const vL_cal = (k && isFinite(k)) ? (vL_b * k) : null;
+
+    const used = buf.filter(r=>isFinite(r.amt) && r.amt>0);
+    const bufSummary = used.length
+      ? `<div class="tiny" style="margin-top:10px">${LANG==="en"?"Included buffer components:":"已納入的緩衝成分："}</div>` +
+        `<div class="tiny">` + used.map(r=>{
+          const Ct = Ct_from_row(r);
+          const ctTxt = (r.unit==="g/L") ? ` → Ct≈${fmtSmart(Ct)} mol/L` : ``;
+          return `• ${r.name}: ${r.amt} ${r.unit}${ctTxt}`;
+        }).join("<br>") + `</div>`
+      : `<div class="tiny" style="margin-top:10px">${LANG==="en"?"No buffer rows entered; buffered result reduces to water-only approximation.":"未填任何緩衝成分：此時「含緩衝」會退化為水的近似。"}</div>`;
+
+    const kBlock = (k && isFinite(k)) ? (() => {
+      const vcal = toBothUnits_L(vL_cal);
+      const vcal08 = toBothUnits_L(vL_cal*0.8);
+      return `
+        <div class="hr"></div>
+        <span class="pill">${LANG==="en"?"Calibrated (same recipe)":"校準後（同配方）"}</span>
+        <div class="tiny">${LANG==="en"?"Calibration factor k (median)":"校準係數 k（中位數）"} = <b class="warn">${fmtSmart(k)}</b></div>
+        <div class="grid2" style="margin-top:10px">
+          <div>
+            <div class="tiny">${LANG==="en"?"Calibrated predicted volume (x·k)":"校準後：理論加入量（x·k）"}</div>
+            <div class="big"><span class="mono">${fmtSmart(vcal.mL)}</span> mL</div>
+            <div class="tiny">= ${fmtSmart(vcal.uL)} µL</div>
+          </div>
+          <div>
+            <div class="tiny">${LANG==="en"?"Suggested first add (0.8×)":"校準後：建議先加（0.8×）"}</div>
+            <div class="big warn"><span class="mono">${fmtSmart(vcal08.mL)}</span> mL</div>
+            <div class="tiny warn">= ${fmtSmart(vcal08.uL)} µL</div>
+          </div>
+        </div>
+        <div class="tiny" style="margin-top:10px">${LANG==="en"?"Calibrated 0.7/0.8/0.9 suggestions:":"校準後三檔建議："}</div>
+        ${makeSuggestionChips(vL_cal)}
+      `;
+    })() : `
+      <div class="hr"></div>
+      <span class="pill">${LANG==="en"?"Calibrated (same recipe)":"校準後（同配方）"}</span>
+      <div class="tiny">${LANG==="en"?"No calibration yet. Save at least 2 records for a stable median factor.":"尚無足夠校準記錄（至少 2 筆才會顯示中位數校準係數）。"}</div>
+    `;
+
+    out.dataset.clip =
+      `pH1=${ph1}, pH2=${ph2}, V=${V}${Vunit}, c=${c}M, titrant=${titrant}, `+
+      `withBuffer=${fmtSmart(vb.mL)}mL(${fmtSmart(vb.uL)}uL), suggest0.8=${fmtSmart(vb08.mL)}mL, `+
+      `noBuffer=${fmtSmart(vw.mL)}mL, k=${k?fmtSmart(k):"NA"}`;
+
+    out.innerHTML = `
+      <span class="pill">${LANG==="en"?"Buffered (recommended)":"含緩衝（推薦）"}</span>
+      <span class="pill">${LANG==="en"?"Water-only reference":"對照：不含緩衝"}</span>
+      <span class="pill">${LANG==="en"?"Direction:":"方向："}${direction}</span>
+
+      <div style="margin-top:10px">${LANG==="en"?"Recommended titrant:":"推薦滴定液："} <b class="ok">${titrant}</b></div>
+      ${warn}
+
+      <div class="grid2" style="margin-top:10px">
+        <div>
+          <div class="tiny">${LANG==="en"?"Buffered: theoretical volume (x)":"含緩衝：理論加入量（x）"}</div>
+          <div class="big"><span class="mono">${fmtSmart(vb.mL)}</span> mL</div>
+          <div class="tiny">= ${fmtSmart(vb.uL)} µL</div>
+        </div>
+        <div>
+          <div class="tiny">${LANG==="en"?"Buffered: suggested first add (0.8×x)":"含緩衝：建議先加（0.8×x）"}</div>
+          <div class="big warn"><span class="mono">${fmtSmart(vb08.mL)}</span> mL</div>
+          <div class="tiny warn">= ${fmtSmart(vb08.uL)} µL</div>
+        </div>
+      </div>
+
+      <div class="tiny" style="margin-top:12px">${LANG==="en"?"Buffered 0.7/0.8/0.9 suggestions:":"含緩衝三檔建議（0.7/0.8/0.9）："} </div>
+      ${makeSuggestionChips(vL_b)}
+
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <div class="tiny">${LANG==="en"?"Water-only theoretical volume":"對照：不含緩衝（只算水）理論量"}</div>
+          <div class="big"><span class="mono">${fmtSmart(vw.mL)}</span> mL</div>
+          <div class="tiny">= ${fmtSmart(vw.uL)} µL</div>
+        </div>
+        <div>
+          <div class="tiny">${LANG==="en"?"Ratio hint":"差異提示"}</div>
+          <div class="tiny">${LANG==="en"?"Buffered / Water-only":"含緩衝/不含緩衝"} ≈ <b class="warn">${fmtSmart(vb.mL/Math.max(vw.mL,1e-18))}×</b></div>
+          <div class="tiny">${LANG==="en"?"(Large ratios are normal if the water-only is tiny.)":"（若分母很小，倍率會很大，屬正常）"}</div>
+        </div>
+      </div>
+
+      ${bufSummary}
+      ${kBlock}
+
+      <div class="tiny" style="margin-top:12px">
+        ${LANG==="en"
+          ? "Practical tip: add 0.8× first → mix well → wait for stable pH → then fine-tune in small steps."
+          : "實操建議：先加 0.8× → 充分攪拌 → 等 pH 讀數穩定 → 再分幾次微量補足。"}
+      </div>
+    `;
+
+    lastCalc = { ph1, ph2, V, Vunit, V_L, c, type, titrant, buf, vL_b, key };
+    renderCalSummary();
+  }
+
+  // ---------- copy
+  async function copyResult(){
+    const out = document.getElementById("out");
+    const text = out.dataset.clip || "";
+    if(!text){ alert(t("copy_need_calc")); return; }
+    try{ await navigator.clipboard.writeText(text); alert(t("copied")); }
+    catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); document.body.removeChild(ta);
+      alert(t("copied"));
+    }
+  }
+
+  // ---------- calibration storage
+  const STORAGE_KEY = "ph_calc_calibration_v1";
+
+  function loadLog(){
+    try{ const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : []; }
+    catch(e){ return []; }
+  }
+  function saveLog(log){ localStorage.setItem(STORAGE_KEY, JSON.stringify(log.slice(0, 200))); }
+
+  function recipeKey({ph1, ph2, c, titrant, buf}){
+    const p1 = (Math.round(ph1*100)/100).toFixed(2);
+    const p2 = (Math.round(ph2*100)/100).toFixed(2);
+    const cc = (Math.round(c*1000)/1000).toFixed(3);
+    const comps = (buf||[])
+      .map(r=>{
+        const Ct = Ct_from_row(r);
+        if(!isFinite(Ct) || Ct<=0) return null;
+        const CtR = (Math.round(Ct*1e6)/1e6).toFixed(6);
+        return `${r.cid}:${CtR}`;
+      })
+      .filter(Boolean).sort().join("|");
+    return `${titrant}|c=${cc}|pH=${p1}->${p2}|buf=${comps}`;
+  }
+
+  function calibratedFactor(key){
+    const log = loadLog();
+    const xs = log.filter(e=>e.key===key && isFinite(e.factor) && e.factor>0).map(e=>e.factor);
+    if(xs.length<2) return null;
+    xs.sort((a,b)=>a-b);
+    const mid = Math.floor(xs.length/2);
+    return xs.length%2 ? xs[mid] : (xs[mid-1]+xs[mid])/2;
+  }
+
+  function saveCalibration(){
+    if(!lastCalc || !isFinite(lastCalc.vL_b) || lastCalc.vL_b<=0){ alert(t("alert_need_calc")); return; }
+    const actualMl = parseFloat(document.getElementById("actualMl").value);
+    if(!isFinite(actualMl) || actualMl<=0){ alert(t("alert_need_actual")); return; }
+    const actualPh = parseFloat(document.getElementById("actualPh").value);
+    const note = document.getElementById("note").value || "";
+
+    const predictedMl = lastCalc.vL_b * 1000;
+    const factor = actualMl / Math.max(predictedMl, 1e-12);
+
+    const entry = {
+      ts: new Date().toISOString(),
+      key: lastCalc.key,
+      factor,
+      predictedMl,
+      actualMl,
+      actualPh: (isFinite(actualPh) ? actualPh : null),
+      note
+    };
+    const log = loadLog();
+    log.unshift(entry);
+    saveLog(log);
+
+    document.getElementById("actualMl").value = "";
+    document.getElementById("actualPh").value = "";
+    document.getElementById("note").value = "";
+
+    renderLog();
+    renderCalSummary();
+    alert(t("alert_saved"));
+  }
+
+  function clearLog(){
+    if(!confirm(t("confirm_clear"))) return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderLog();
+    renderCalSummary();
+  }
+
+  function renderCalSummary(){
+    const el = document.getElementById("calSummary");
+    const log = loadLog();
+    if(!lastCalc){
+      el.innerHTML = (LANG==="en")
+        ? `Total records: <b>${log.length}</b>. Click “Calculate” to show calibration status for the current recipe.`
+        : `目前共有 <b>${log.length}</b> 筆記錄。先按「計算」後，這裡會顯示「同配方」校準狀態。`;
+      return;
+    }
+    const k = calibratedFactor(lastCalc.key);
+    const same = log.filter(e=>e.key===lastCalc.key).length;
+    if(!k){
+      el.innerHTML = (LANG==="en")
+        ? `Total records: <b>${log.length}</b>. This recipe: <b>${same}</b> (need ≥2 for median calibration).`
+        : `目前共有 <b>${log.length}</b> 筆記錄；此配方已有 <b>${same}</b> 筆（至少 2 筆才算中位數校準係數）。`;
+    }else{
+      el.innerHTML = (LANG==="en")
+        ? `Total records: <b>${log.length}</b>. This recipe: <b>${same}</b>. Median factor k = <b class="warn">${fmtSmart(k)}</b>.`
+        : `目前共有 <b>${log.length}</b> 筆記錄；此配方已有 <b>${same}</b> 筆。校準係數（中位數）= <b class="warn">${fmtSmart(k)}</b>。`;
+    }
+  }
+
+  function renderLog(){
+    const wrap = document.getElementById("log");
+    const log = loadLog().slice(0, 20);
+    if(!log.length){
+      wrap.innerHTML = `<div class="tiny">${LANG==="en"
+        ? "No records yet. After finishing an adjustment, enter the actual mL and save."
+        : "還沒有記錄～完成一次調 pH 後，把實際加入的 mL 填上並保存，就能開始累積校準資料。"
+      }</div>`;
+      return;
+    }
+    wrap.innerHTML = log.map((e, idx)=>{
+      const tstamp = e.ts.replace("T"," ").replace("Z","");
+      const ph = (e.actualPh!=null) ? `, pH=${e.actualPh}` : "";
+      const note = e.note ? `\n${LANG==="en"?"Note":"備註"}: ${e.note}` : "";
+      const delTxt = LANG==="en" ? "Delete" : "刪除";
+      return `
+        <div class="logItem">
+          <div class="logTop">
+            <div class="logMeta">${tstamp}</div>
+            <div class="logMeta">k=${fmtSmart(e.factor)} (actual=${fmtSmart(e.actualMl)}mL / pred=${fmtSmart(e.predictedMl)}mL${ph})</div>
+            <button class="danger" onclick="deleteLog(${idx})">${delTxt}</button>
+          </div>
+          <div class="logVals">${e.key}${note}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function deleteLog(idx){
+    const all = loadLog();
+    const shown = all.slice(0, 20);
+    const target = shown[idx];
+    if(!target) return;
+    const kept = all.filter(e => !(e.ts===target.ts && e.key===target.key && e.actualMl===target.actualMl));
+    saveLog(kept);
+    renderLog();
+    renderCalSummary();
+  }
+
+  // ---------- PWA offline
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  }
+
+  // ---------- init
+  (function init(){
+    renderStaticTexts();
+    clearRows();
+    document.getElementById("preset").value = "phos_k";
+    applyPreset();
+    renderLog();
+    renderCalSummary();
+  })();
+</script>
+</body>
+</html>

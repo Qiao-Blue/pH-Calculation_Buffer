@@ -1,0 +1,9 @@
+{
+  "name": "pH Calculator (buffer+calibration)",
+  "short_name": "pH Calc",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#121a33",
+  "description": "pH adjustment calculator with buffer presets and calibration log; multilingual."
+}
